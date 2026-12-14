@@ -199,6 +199,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .ld-bar b { display: block; height: 100%; width: 40%; background: var(--cyan); animation: ld 1s infinite linear; }
 @keyframes ld { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
+#fs-btn { position: fixed; right: 14px; bottom: 14px; z-index: 40; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; color: var(--text); background: rgba(5, 8, 18, 0.6); border: 1px solid var(--line); cursor: pointer; opacity: 0.55; transition: opacity 0.15s, border-color 0.15s; }
+#fs-btn:hover { opacity: 1; border-color: var(--cyan); }
+#fs-btn.hidden, #notice.hidden { display: none; }
+#notice { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(3, 5, 12, 0.9); text-align: center; padding: 24px; }
+#notice .card { max-width: 440px; text-align: center; }
+#notice .mi { margin: 0 auto; justify-content: center; width: auto; }
+#notice h2 { margin: 0 0 12px; letter-spacing: 0.2em; font-size: 20px; font-style: italic; }
+#notice p { color: var(--dim); line-height: 1.6; margin: 0 0 20px; }
+#notice b { color: var(--cyan); }
+
 @media (max-width: 760px) {
   .big { font-size: 38px; } .speed { font-size: 48px; } .hud-tl, .hud-tr { top: 14px; } .hud-tl { left: 14px; } .hud-tr { right: 14px; }
   .set { grid-template-columns: 1fr; gap: 6px; } .kb { grid-template-columns: 1fr 1fr; }

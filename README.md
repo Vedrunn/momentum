@@ -5,12 +5,18 @@ TypeScript + Vite + Three.js. No backend, no assets, no paid APIs: geometry, tex
 audio are all procedural. The look is voxel / pixel-art: the runner is a blocky Minecraft-style character with a
 64x64 pixel skin that is repainted for every outfit, and the world uses chunky pixel-art textures.
 
+![MOMENTUM](marketing/cover-1280x720.png)
+
 ```powershell
 npm install
 npm run dev        # http://127.0.0.1:5173
 npm run build      # typecheck + production bundle in dist/
 npm run simtest    # headless bot playtest of the generator + physics (see below)
+npm run package    # build + release/momentum-web-vX.Y.Z.zip, ready for itch.io & co.
 ```
+
+The build uses relative paths, so the contents of `dist/` (or the zip) can be hosted from any folder.
+See [docs/PUBLISHING.md](docs/PUBLISHING.md) for store assets, listing text and a per-site guide.
 
 ## Controls (all rebindable in-game)
 
@@ -110,3 +116,8 @@ the bot test so the safety net cannot mask failures). `scripts/powertest.ts` uni
 
 Records (distance, speed, combo, score, lifetime totals) and settings persist in `localStorage`. Level/XP
 unlocks cosmetic outfits, trails, landing effects and start environments. Nothing affects physics.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The game bundles [three.js](https://threejs.org) (MIT, see
+`public/THIRD_PARTY_LICENSES.txt`). There are no third-party art or audio assets: everything is generated in code.
