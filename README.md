@@ -7,6 +7,11 @@ audio are all procedural. The look is voxel / pixel-art: the runner is a blocky 
 
 ![MOMENTUM](marketing/cover-1280x720.png)
 
+### [Play it in your browser: vedrunn.github.io/momentum](https://vedrunn.github.io/momentum/)
+
+Desktop only (keyboard and mouse). Every push to `main` is deployed to GitHub Pages by
+[.github/workflows/pages.yml](.github/workflows/pages.yml).
+
 ```powershell
 npm install
 npm run dev        # http://127.0.0.1:5173

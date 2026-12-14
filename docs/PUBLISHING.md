@@ -3,6 +3,9 @@
 MOMENTUM is a static HTML5 game: no server, no accounts, no external requests, no tracking. Everything (geometry,
 textures, music, sound) is generated in the browser, so the whole game is a ~550 KB zip.
 
+The game is also hosted for free on GitHub Pages at <https://vedrunn.github.io/momentum/> (deployed automatically on every
+push to `main`), which is handy as the "play link" to put in listings, posts and portfolios.
+
 ## 1. Build the upload
 
 ```powershell
