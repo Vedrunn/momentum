@@ -64,6 +64,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 @keyframes banner { 0% { opacity: 0; transform: translateX(-50%) scale(0.6); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-14px); } }
 #hint { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); padding: 9px 20px; border: 1px solid var(--line); background: rgba(5, 8, 18, 0.7); backdrop-filter: blur(6px); letter-spacing: 0.18em; font-size: 13px; font-weight: 700; color: var(--text); pointer-events: none; }
 #hint b { color: var(--amber); }
+/* action-event prompt: what to do about the hazard that is about to arrive */
+#prompt { position: fixed; left: 50%; top: 27%; transform: translateX(-50%); pointer-events: none; text-align: center; color: var(--pc, #fff); font-weight: 900; font-style: italic; text-shadow: 0 0 26px var(--pc, #fff), 0 3px 10px rgba(0, 0, 0, 0.7); animation: promptpulse 0.28s ease-in-out infinite alternate; }
+#prompt b { display: block; font-size: 46px; letter-spacing: 0.2em; line-height: 1; padding-left: 0.2em; }
+#prompt small { display: block; margin-top: 8px; font-size: 13px; letter-spacing: 0.34em; font-style: normal; color: #fff; opacity: 0.85; }
+#prompt.hidden { display: none; }
+@keyframes promptpulse { from { transform: translateX(-50%) scale(0.96); } to { transform: translateX(-50%) scale(1.06); } }
 .threat { margin-top: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.22em; color: #ff8a5c; }
 .threat i { display: block; margin-top: 4px; height: 4px; width: 150px; background: rgba(255, 255, 255, 0.12); transform: skewX(-18deg); }
 .threat i b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb23f, #ff2b4a); box-shadow: 0 0 10px #ff4a2b; }

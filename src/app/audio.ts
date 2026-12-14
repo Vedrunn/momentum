@@ -241,6 +241,18 @@ export class AudioManager {
   powerEnd() { this.tone(500, 200, 0.25, 'triangle', 0.08); }
   netSave() { this.tone(300, 1200, 0.4, 'sawtooth', 0.1); this.tone(600, 1800, 0.45, 'triangle', 0.1, 0.08); this.burst('highpass', 1200, 5000, 0.8, 0.4, 0.25); }
   jetTick() { this.burst('lowpass', 1400, 500, 0.7, 0.14, 0.12, 0, 0.01); }
+  // ----- action-event hazards
+  /** A new wave of hazards: short klaxon. */
+  hzWave() { this.tone(520, 520, 0.09, 'square', 0.06); this.tone(390, 390, 0.12, 'square', 0.06, 0.11); }
+  /** Drone charging a shot: low shot = low beep, high shot = high beep. */
+  hzCharge(high: boolean) { const f = high ? 1480 : 520; this.tone(f * 0.7, f, 0.16, 'square', 0.07); }
+  hzFire(high: boolean) { this.tone(high ? 1900 : 900, high ? 600 : 220, 0.2, 'sawtooth', 0.09); this.burst('bandpass', 3200, 900, 2, 0.16, 0.18); }
+  hzStrikeWarn() { this.tone(300, 700, 0.5, 'sawtooth', 0.05); this.tone(300, 700, 0.5, 'sine', 0.07, 0.01); }
+  hzBlast(near: number) { const k = 0.35 + 0.65 * near; this.tone(120, 30, 0.6, 'sine', 0.6 * k); this.burst('lowpass', 1800, 120, 0.7, 0.55, 0.5 * k); this.burst('highpass', 2500, 5000, 0.8, 0.25, 0.2 * k); }
+  hzBarrel() { this.burst('lowpass', 220, 90, 0.7, 0.5, 0.22); this.tone(70, 55, 0.45, 'sine', 0.16); }
+  hzShockWarn() { this.tone(180, 180, 0.35, 'sawtooth', 0.04); this.tone(185, 185, 0.35, 'sawtooth', 0.04, 0.01); }
+  hzShockOn() { this.burst('highpass', 1500, 7000, 0.8, 0.3, 0.22); this.tone(95, 95, 0.4, 'sawtooth', 0.09); this.tone(2400, 900, 0.12, 'square', 0.04); }
+  hzDodge(close: boolean) { this.burst('bandpass', 1400, 3800, 1.2, close ? 0.28 : 0.2, close ? 0.3 : 0.18); if (close) this.tone(880, 1760, 0.14, 'triangle', 0.1); }
   rumble() { this.burst('lowpass', 160, 60, 0.7, 0.35, 0.16, 0, 0.03); this.tone(46, 38, 0.3, 'sine', 0.1); }
   speedMilestone() { this.tone(400, 1200, 0.3, 'sawtooth', 0.05); this.burst('bandpass', 1000, 4000, 1.2, 0.3, 0.2); }
 

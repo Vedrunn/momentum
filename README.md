@@ -106,6 +106,22 @@ constant width. "Advanced" chunks (wide wall-run gaps, rail gaps, canyons) only 
   the start, accelerating from 6 to 20 m/s with distance; if it catches you the run ends ("ENGULFED"). The HUD
   shows the threat level (+1 every 600 m) and the collapse distance.
 
+## Action events (random hazards)
+
+On quiet straight stretches the course throws telegraphed hazards at you, and each one demands a specific move. A
+big prompt on screen tells you what to do. A hit costs momentum, flow and a stumble (it never kills you directly), a
+clean dodge adds to your combo ("DODGE" / "CLOSE CALL"):
+
+* **Sentry drone** (from 150 m): amber shots are low, so **jump**; cyan shots are high, so **slide**. Later volleys fire faster, in random order.
+* **Orbital strike** (450 m): red circles appear on the floor, then blast. **Get out of the circle** (the prompt arrow points to the free side).
+* **Rolling barrels** (800 m): **jump** them or sidestep.
+* **Shock floor** (1200 m): a striped strip arms and electrifies; **jump across** it.
+
+Waves get more frequent, faster, longer and start chaining two or three hazards after 2300 m (full ramp at 6000 m).
+They are deterministic given the run seed (`src/sim/hazards.ts`) and the bot reacts to them, so `npm run`-style
+checks still apply: `npx tsx scripts/hazardtest.ts` unit-tests each hazard (hit if you do nothing, avoidable with the
+right move) and `npx tsx scripts/hazardsim.ts 8 4000` runs the bot through whole courses with hazards on.
+
 ## Automated playtest
 
 `npm run simtest -- 32 2500` generates 32 random courses (cycling through all 8 starting themes) and drives the real

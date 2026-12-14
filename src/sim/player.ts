@@ -74,6 +74,7 @@ export class Player {
   flow = 0; // 0..1 provided by game
   time = 0;
   stumble = 0;
+  hurtCool = 0;
   airTime = 0;
   safeY = 0;
   slopeAlong = 0;
@@ -133,7 +134,7 @@ export class Player {
     this.height = C.H;
     this.sliding = false;
     this.heading = 0;
-    this.stumble = 0;
+    this.stumble = 0; this.hurtCool = 0;
     this.airTime = 0;
     this.safeY = y;
     this.slopeAlong = 0;
@@ -147,6 +148,19 @@ export class Player {
     this.landedAt = -9;
     this.held = null; this.power = null; this.thrusting = false;
     this.airJumps = 0; this.spots.length = 0; this.spotT = 0;
+  }
+
+  /** Hit by a hazard (bolt, blast, barrel, shock floor): lose momentum, flow and stumble. Returns false while still recovering. */
+  hazardHit(power = 1): boolean {
+    if (this.state === 'dead' || this.hurtCool > 0) return false;
+    const k = 1 - clamp(0.3 + 0.1 * power, 0.3, 0.52);
+    if (this.state === 'grind') this.grind.speed *= k; else { this.vx *= k; this.vz *= k; }
+    this.stumble = Math.max(this.stumble, 0.4 + 0.1 * power);
+    this.hurtCool = 0.9;
+    if (this.sliding) this.endSlide();
+    this.emit({ t: 'hit', impact: 7 + 2.2 * power });
+    this.emit({ t: 'stumble' });
+    return true;
   }
 
   get speed() {
@@ -164,6 +178,7 @@ export class Player {
     this.sbuf = inp.slidePressed ? C.SBUF : Math.max(0, this.sbuf - dt);
     this.vaultIntent = inp.vaultPressed ? 0.3 : Math.max(0, this.vaultIntent - dt);
     this.stumble = Math.max(0, this.stumble - dt);
+    this.hurtCool = Math.max(0, this.hurtCool - dt);
     this.wallCool = Math.max(0, this.wallCool - dt);
     this.grindCool = Math.max(0, this.grindCool - dt);
     this.vaultCool = Math.max(0, this.vaultCool - dt);

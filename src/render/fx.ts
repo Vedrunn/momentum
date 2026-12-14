@@ -316,6 +316,19 @@ export class GameFx {
     this.add.clear(); this.soft.clear(); this.trail.reset(p);
   }
 
+  /** Orbital-strike detonation: ring, column of sparks and debris. */
+  blast(x: number, y: number, z: number, r: number) {
+    this.rings.spawn(x, y, z, 0xff3b2b, r * 1.9, 0.6);
+    this.rings.spawn(x, y, z, 0xffffff, r * 1.1, 0.35);
+    this.burst(x, y + 0.2, z, 36, 0xff6a2b, 9, 7, 0.26, 0.7, true, 12);
+    this.burst(x, y + 0.1, z, 14, 0x40323a, 5, 4, 0.5, 0.8, false, 8);
+  }
+
+  /** A hazard was dodged or shattered: small spark burst in the hazard's colour. */
+  zap(x: number, y: number, z: number, color: number, n = 10) {
+    this.burst(x, y, z, n, color, 4, 2, 0.16, 0.35, true, 10);
+  }
+
   private burst(x: number, y: number, z: number, n: number, color: number, spd: number, up: number, size: number, life: number, additive = true, grav = 12) {
     const sys = additive ? this.add : this.soft;
     for (let i = 0; i < n; i++) {

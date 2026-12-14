@@ -58,6 +58,11 @@ export class Flow {
     this.act('carve', speed > 20 ? 'FAST CARVE' : 'CARVE', clamp(0.7 + (speed - 10) / 14, 0.7, 1.8), 5 + clamp((speed - 10) * 0.45, 0, 7));
   }
 
+  /** Slipped past an action-event hazard (bolt, barrel, strike, shock floor). */
+  dodge(close: boolean) {
+    this.act('dodge', close ? 'CLOSE CALL' : 'DODGE', close ? 1.4 : 0.9, close ? 9 : 5);
+  }
+
   lose(why: string, amount = 38) {
     const had = this.chain > 1.5 || this.value > 25;
     this.value = Math.max(0, this.value - amount);

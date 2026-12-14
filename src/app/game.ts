@@ -9,6 +9,7 @@ import { Generator } from '../sim/generator';
 import { Player, type PlayerEvent, type PlayerInput } from '../sim/player';
 import { Flow, FLOW_TIERS, type ActionInfo } from '../sim/flow';
 import { Bot } from '../sim/bot';
+import { HazardDirector, clearAhead, type HazardEvent, type HazardKind, type Threat } from '../sim/hazards';
 import { POWERS } from '../sim/powers';
 import { makePowerIcons, PickupFactory, type PickupView } from '../render/pickups';
 import { THEMES } from '../sim/themes';
@@ -21,6 +22,7 @@ import { Environment } from '../render/environment';
 import { PlayerModel } from '../render/playerModel';
 import { GameFx } from '../render/fx';
 import { CameraRig } from '../render/camera';
+import { HazardView } from '../render/hazardView';
 
 import { Input } from './input';
 import { AudioManager } from './audio';
@@ -34,8 +36,11 @@ interface View { seg: SegmentData; meshes: SegmentMeshes; pickups: PickupView[] 
 
 const ACTION_COLORS: Record<string, string> = {
   hop: '#19e6ff', roll: '#ffd23f', slide: '#ffd23f', wallrun: '#d45cff', walljump: '#d45cff', vault: '#ffd23f', mantle: '#ffd23f',
-  grind: '#c8fbff', smash: '#6af0ff', boost: '#b6ff2b', carve: '#ff9a3c',
+  grind: '#c8fbff', smash: '#6af0ff', boost: '#b6ff2b', carve: '#ff9a3c', dodge: '#ff8a5c',
 };
+const HZ_NAME: Record<HazardKind, string> = { volley: 'SENTRY DRONE', strike: 'ORBITAL STRIKE', barrel: 'ROLLING BARRELS', shock: 'SHOCK FLOOR' };
+const HZ_TIP: Record<HazardKind, string> = { volley: 'JUMP AMBER SHOTS · SLIDE CYAN SHOTS', strike: 'GET OUT OF THE RED CIRCLE', barrel: 'JUMP OR SIDESTEP', shock: 'JUMP ACROSS THE LIVE FLOOR' };
+const HZ_COLOR: Record<HazardKind, string> = { volley: '#ffb23f', strike: '#ff3b2b', barrel: '#ff8a3c', shock: '#19e6ff' };
 const TUT_BITS: Record<string, number> = { jump: 1, slide: 2, wallrun: 4, vault: 8, grind: 16, smash: 32, sprint: 64, turn: 128, power: 256 };
 
 export class Game {
@@ -61,6 +66,11 @@ export class Game {
   private views: View[] = [];
   private blob: THREE.Mesh;
   private bot = new Bot();
+  readonly hazards = new HazardDirector(1);
+  private hview = new HazardView();
+  private threatBuf: Threat[] = [];
+  private clearD = 260;
+  private clearSoft = 260;
   autopilot = false;
 
   state: State = 'menu';
@@ -117,7 +127,7 @@ export class Game {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.env = new Environment(this.scene);
-    this.scene.add(this.model.root, this.fx.root, this.cam.camera);
+    this.scene.add(this.model.root, this.fx.root, this.cam.camera, this.hview.root);
     const bg = new THREE.CircleGeometry(0.6, 20);
     bg.rotateX(-Math.PI / 2);
     this.blob = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -160,6 +170,7 @@ export class Game {
     this.wirePlayerEvents();
     this.flow.onAction = (a) => this.onAction(a);
     this.flow.onLost = (why) => this.onLost(why);
+    this.hazards.onEvent = (e) => this.onHazard(e);
 
     this.applySettings(false);
     this.resize();
@@ -261,6 +272,9 @@ export class Game {
   newWorld(theme: number) {
     this.disposeViews();
     this.seed = (Math.random() * 0xffffffff) >>> 0;
+    this.hazards.reset(this.seed);
+    this.hview.clear();
+    this.ui.actionPrompt(null);
     this.gen = new Generator(this.seed, theme);
     this.startThemeId = theme;
     for (let i = 0; i < 4; i++) this.addSegment(this.gen.next());
@@ -388,6 +402,7 @@ export class Game {
     this.input.exitLock();
     this.ui.flash();
     this.ui.hint(null);
+    this.ui.actionPrompt(null);
     this.audio.playingMusic = true;
     this.cam.addTrauma(0.5);
     this.ui.updatePower(null, '', '', null, '');
@@ -510,7 +525,7 @@ export class Game {
   private makeInput(first: boolean): PlayerInput {
     const i = this.input;
     if (this.autopilot) {
-      const b = this.bot.update(1 / 120, this.player, this.world);
+      const b = this.bot.update(1 / 120, this.player, this.world, this.hazards);
       const pl = this.player;
       b.usePressed = !!pl.held && pl.held !== 'net' && !pl.power && pl.grounded;
       if (pl.power?.kind === 'jetpack') b.jumpHeld = pl.y < pl.safeY + 6;
@@ -570,12 +585,16 @@ export class Game {
       const n = Math.max(1, Math.min(8, Math.ceil(dt / (1 / 120))));
       const h = dt / n;
       this.inputFirst = true;
+      const playing = this.state === 'playing';
+      const seg = this.loc.seg;
+      if (playing) { this.clearD = clearAhead(this.world, this.progressS); this.clearSoft = clearAhead(this.world, this.progressS, true); }
       for (let i = 0; i < n; i++) {
         this.world.updateMovers(this.simTime, p.x, p.z);
         const inp = this.state === 'dead' ? this.deadInput() : this.makeInput(this.inputFirst);
         this.inputFirst = false;
         p.step(h, inp, this.world);
         this.flow.update(h, p);
+        if (playing) this.hazards.step(h, p, this.world, { dist: this.distance, clear: this.clearD, clearSoft: this.clearSoft, fx: seg?.fx, fz: seg?.fz });
         this.simTime += h;
       }
       if (this.state === 'playing') this.updateRun(dt);
@@ -676,6 +695,56 @@ export class Game {
     }
     this.updateTurnWarning();
     this.updateHints(dt);
+    this.updatePrompt();
+  }
+
+  /** Big on-screen instruction for the hazard that arrives next. */
+  private updatePrompt() {
+    const t = this.hazards.threats(this.player, this.threatBuf)[0];
+    if (!t || t.eta > 2.0 || this.state !== 'playing') { this.ui.actionPrompt(null); return; }
+    switch (t.kind) {
+      case 'volley': this.ui.actionPrompt(t.high ? 'SLIDE' : 'JUMP', t.high ? 'HIGH SHOT' : 'LOW SHOT', t.high ? '#19e6ff' : '#ffb23f'); break;
+      case 'barrel': this.ui.actionPrompt('JUMP', 'BARREL · OR SIDESTEP', '#ff8a3c'); break;
+      case 'shock': this.ui.actionPrompt('JUMP', 'SHOCK FLOOR', '#19e6ff'); break;
+      default: this.ui.actionPrompt(t.side < 0 ? '\u25C0 DODGE' : t.side > 0 ? 'DODGE \u25B6' : 'DODGE', 'ORBITAL STRIKE', '#ff3b2b'); break;
+    }
+  }
+
+  // ------------------------------------------------------- hazard events
+  private onHazard(e: HazardEvent) {
+    const p = this.player;
+    switch (e.t) {
+      case 'intro':
+        this.ui.banner(HZ_NAME[e.kind], HZ_COLOR[e.kind]);
+        this.ui.popup(HZ_TIP[e.kind], 'NEW HAZARD', HZ_COLOR[e.kind]);
+        this.audio.hzWave();
+        break;
+      case 'wave': if (e.level > 1 || e.kinds.length > 1) this.audio.hzWave(); break;
+      case 'charge': this.audio.hzCharge(e.high); break;
+      case 'fire': this.audio.hzFire(e.high); break;
+      case 'strikeWarn': this.audio.hzStrikeWarn(); break;
+      case 'blast': {
+        const d = Math.hypot(e.x - p.x, e.z - p.z);
+        const near = clamp(1 - (d - e.r) / 28, 0, 1);
+        this.fx.blast(e.x, e.y, e.z, e.r);
+        this.audio.hzBlast(near);
+        this.cam.addTrauma(0.32 * near);
+        break;
+      }
+      case 'barrel': this.audio.hzBarrel(); break;
+      case 'shockWarn': this.audio.hzShockWarn(); break;
+      case 'shockOn': this.audio.hzShockOn(); break;
+      case 'dodge':
+        this.flow.dodge(e.close);
+        this.audio.hzDodge(e.close);
+        this.fx.zap(e.x, e.y, e.z, e.kind === 'shock' ? 0x19e6ff : e.kind === 'strike' ? 0xff6a2b : 0xffd23f, e.close ? 18 : 8);
+        break;
+      case 'hit':
+        this.ui.popup(HZ_NAME[e.kind], 'HIT', '#ff5a3c');
+        this.fx.zap(e.x, e.y, e.z, 0xff5a3c, 20);
+        break;
+      default: break;
+    }
   }
 
   /** Shows an arrow + distance while a corner is coming up. */
@@ -760,6 +829,8 @@ export class Game {
         if (d.mover) d.mesh.position.set(d.base.x + d.mover.ox, d.base.y + d.mover.oy, d.base.z + d.mover.oz);
       }
     }
+
+    this.hview.update(this.hazards.hazards, this.time);
 
     this.cam.update(menu ? rawDt : Math.max(dt, rawDt * 0.25), p, this.input.yaw, this.input.pitch, this.world, aspect);
     this.model.update(rawDt * (this.state === 'dead' ? this.timeScale : 1), p, this.cam.menu.active ? this.cam.menuYaw : this.input.yaw, menu);

@@ -125,7 +125,7 @@ export class UI {
 
   showLock(on: boolean) { $('screen-lock').classList.toggle('hidden', !on); }
   hideAll() { for (const s of ['menu', 'records', 'custom', 'settings', 'controls', 'pause', 'over', 'lock']) $('screen-' + s).classList.add('hidden'); this.screen = 'none'; }
-  showHud(on: boolean) { $('hud').classList.toggle('hidden', !on); if (!on) { $('hint').classList.add('hidden'); this.turnWarn(0, 0); this.updatePower(null, '', '', null, ''); this.setFocus(false); $('collapse-vig').style.opacity = '0'; this.lastThreat = ''; } }
+  showHud(on: boolean) { $('hud').classList.toggle('hidden', !on); if (!on) { $('hint').classList.add('hidden'); this.actionPrompt(null); this.turnWarn(0, 0); this.updatePower(null, '', '', null, ''); this.setFocus(false); $('collapse-vig').style.opacity = '0'; this.lastThreat = ''; } }
   vignette(on: boolean) { $('vignette').style.opacity = on ? '1' : '0.5'; }
   loaded() { $('loading').classList.add('done'); setTimeout(() => $('loading').remove(), 700); }
 
@@ -359,6 +359,20 @@ export class UI {
     if (!html) { h.classList.add('hidden'); return; }
     if (h.innerHTML !== html) h.innerHTML = html;
     h.classList.remove('hidden');
+  }
+
+  /** What to do about the hazard that is about to arrive (null hides it). */
+  private lastPrompt = '';
+  actionPrompt(text: string | null, sub = '', color = '#ffffff') {
+    const el = $('prompt');
+    const key = text === null ? '' : text + '|' + sub + '|' + color;
+    if (key === this.lastPrompt) return;
+    this.lastPrompt = key;
+    if (text === null) { el.classList.add('hidden'); return; }
+    el.style.setProperty('--pc', color);
+    $('pr-act').textContent = text;
+    $('pr-sub').textContent = sub;
+    el.classList.remove('hidden');
   }
 
   // ------------------------------------------------------- powerups / threat

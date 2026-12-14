@@ -29,6 +29,8 @@ function planHold(v: number, dist: number, dy: number): number {
  * It works in the frame of the leg it is on (so corners are just a change of frame) and
  * carves corners with pure pursuit towards the exit lane.
  */
+import type { HazardDirector, Threat } from './hazards';
+
 export class Bot {
   private done = new Set<RouteHint>();
   private jumpHold = 0;
@@ -44,8 +46,16 @@ export class Bot {
   private loc: Located = { seg: null, s: 0 };
   private lastLeg = 0;
   skill = { lead: 0.0, sprint: true };
+  // reacting to action hazards
+  private threats: Threat[] = [];
+  private clock = 0;
+  private hzCool = 0;
+  private dodgeUntil = -1;
+  private lockL = 0;
 
-  update(dt: number, p: Player, world: World): PlayerInput {
+  update(dt: number, p: Player, world: World, hz?: HazardDirector): PlayerInput {
+    this.clock += dt;
+    this.hzCool -= dt;
     const inp: PlayerInput = { moveX: 0, moveZ: 1, yaw: 0, jumpHeld: false, jumpPressed: false, sprint: true, slideHeld: false, slidePressed: false, vaultPressed: false };
     const loc = world.locate(p.x, p.z, this.loc);
     const seg = loc.seg;
@@ -74,6 +84,7 @@ export class Bot {
       break;
     }
     if (!p.grounded && p.state === 'air' && ps < this.landUntilS && this.landLeg === leg) target = this.landL;
+    if (this.clock < this.dodgeUntil) target = this.lockL; // hold the lane we dodged to
 
     const lead = speed * 0.045 + this.skill.lead;
     for (let i = 0; i < hints.length; i++) {
@@ -106,6 +117,25 @@ export class Bot {
       } else if (h.action === 'turn' && !this.corner && ps >= h.s - 1) {
         this.corner = h; this.done.add(h);
         if (seg) this.cornerFrame = { ca, sa, ox, oz, sOrigin: seg.sOrigin };
+      }
+    }
+    // ---- action hazards: jump low shots / barrels, slide under high shots, hop shock floors, step out of strikes
+    if (hz) {
+      hz.threats(p, this.threats);
+      const ground = p.grounded && (p.state === 'ground' || p.sliding);
+      for (const th of this.threats) {
+        if (th.eta < -0.05) continue;
+        if (th.action === 'jump' && th.eta < 0.3 && ground && this.hzCool <= 0) { inp.jumpPressed = true; this.jumpHold = 0.5; this.hzCool = 0.45; break; }
+        if (th.action === 'hop' && th.eta < 0.18 && ground && this.hzCool <= 0) { inp.jumpPressed = true; this.jumpHold = 0.62; this.hzCool = 0.5; break; }
+        if (th.action === 'slide' && th.eta < 0.34 && ground && !p.sliding && this.hzCool <= 0) { inp.slidePressed = true; this.slideHold = 0.62; this.hzCool = 0.5; break; }
+        if (th.action === 'dodge' && th.eta < 1.25 && th.mx !== undefined) {
+          // walk to a spot just outside the blast circle (smooth steering: the floor beside it is narrow)
+          const mlx = (th.mx - ox) * ca - (th.mz! - oz) * sa;
+          const away = Math.abs(lx - mlx) > 0.12 ? Math.sign(lx - mlx) : (th.side !== 0 ? th.side : 1);
+          this.lockL = mlx + away * (th.r! + 0.6);
+          this.dodgeUntil = this.clock + th.eta + 0.3;
+          target = this.lockL;
+        }
       }
     }
     if (this.slideHold > 0) { inp.slideHeld = true; this.slideHold -= dt; } else this.slideOn = false;
