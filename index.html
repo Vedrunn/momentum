@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOMENTUM</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305070d'/%3E%3Cpath d='M10 46 L26 18 L34 34 L42 18 L54 46' fill='none' stroke='%2319e6ff' stroke-width='7' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" tabindex="0"></canvas>
+    <canvas id="speedlines"></canvas>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-tl">
+        <div class="lbl">DISTANCE</div>
+        <div class="big"><span id="h-dist">0</span><small>m</small></div>
+        <div class="bestline"><span id="h-best">BEST 0 m</span><i><b id="h-bestbar"></b></i></div>
+        <div class="threat"><span id="h-threat">THREAT 1</span><i><b id="h-threatbar"></b></i></div>
+        <div class="collapse" id="h-collapse">COLLAPSE 45 M</div>
+      </div>
+      <div class="hud-tc">
+        <div id="combo" class="combo off">
+          <div class="ring" id="combo-ring"></div>
+          <div class="cx"><span>x</span><b id="h-mult">1</b></div>
+        </div>
+        <div id="h-act" class="act"></div>
+      </div>
+      <div class="hud-tr">
+        <div class="lbl">SCORE</div>
+        <div class="big sm" id="h-score">0</div>
+        <div class="lbl mt">TOP SPEED</div>
+        <div class="mid"><span id="h-max">0</span><small> km/h</small></div>
+      </div>
+      <div class="hud-bc">
+        <div class="speed"><b id="h-speed">0</b><small>km/h</small></div>
+        <div class="flowwrap">
+          <div class="flowbar"><div id="h-flow"></div><span class="tick" style="left:20%"></span><span class="tick" style="left:40%"></span><span class="tick" style="left:65%"></span><span class="tick" style="left:88%"></span></div>
+          <div class="flowlbl"><span>FLOW</span><span id="h-tier">COLD</span></div>
+        </div>
+      </div>
+      <div id="stall" class="stall hidden">MOMENTUM FADING — KEEP MOVING</div>
+    </div>
+    <div id="popups"></div>
+    <div id="banner"></div>
+    <div id="collapse-vig"></div>
+    <div id="power" class="hidden"><img id="pw-ico" alt=""><div class="pw-txt"><b id="pw-name"></b><small id="pw-sub"></small><i class="pw-bar"><b id="pw-fill"></b></i><em id="pw-desc"></em></div></div>
+    <div id="turn" class="hidden"><span id="turn-l"></span><div class="tt"><b id="turn-lbl"></b><small id="turn-dist"></small></div><span id="turn-r"></span></div>
+    <div id="hint" class="hidden"></div>
+    <div id="fps" class="hidden"></div>
+    <div id="countdown" class="hidden"></div>
+
+    <!-- MAIN MENU -->
+    <section id="screen-menu" class="screen">
+      <div class="menu-col">
+        <div class="logo"><span>MOMENTUM</span><em>CHAIN MOVEMENT. BUILD SPEED. NEVER STOP.</em></div>
+        <nav class="menu">
+          <button class="mi primary" data-act="play"><i>01</i><span>PLAY</span></button>
+          <button class="mi" data-act="records"><i>02</i><span>RECORDS</span></button>
+          <button class="mi" data-act="custom"><i>03</i><span>CUSTOMIZE</span></button>
+          <button class="mi" data-act="settings"><i>04</i><span>SETTINGS</span></button>
+          <button class="mi" data-act="controls"><i>05</i><span>CONTROLS</span></button>
+        </nav>
+        <div class="menu-foot">
+          <div class="lvl"><span id="m-level">LV 1</span><div class="xp"><b id="m-xp"></b></div></div>
+          <div class="quick"><div><small>BEST DISTANCE</small><b id="m-best-d">0 m</b></div><div><small>TOP SPEED</small><b id="m-best-s">0 km/h</b></div><div><small>BEST COMBO</small><b id="m-best-c">x1</b></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- generic panel screens -->
+    <section id="screen-records" class="screen hidden panelscreen"><div class="panel wide"><header><h2>RECORDS</h2><button class="x" data-act="back">BACK</button></header><div id="records-body"></div></div></section>
+    <section id="screen-custom" class="screen hidden panelscreen left"><div class="panel tall"><header><h2>CUSTOMIZE</h2><button class="x" data-act="back">BACK</button></header><div class="tabs" id="custom-tabs"></div><div id="custom-body"></div></div></section>
+    <section id="screen-settings" class="screen hidden panelscreen"><div class="panel wide"><header><h2>SETTINGS</h2><button class="x" data-act="back">BACK</button></header><div id="settings-body"></div></div></section>
+    <section id="screen-controls" class="screen hidden panelscreen"><div class="panel wide"><header><h2>CONTROLS</h2><button class="x" data-act="back">BACK</button></header><div id="controls-body"></div></div></section>
+
+    <!-- PAUSE -->
+    <section id="screen-pause" class="screen hidden center dim">
+      <div class="card"><h2>PAUSED</h2>
+        <nav class="menu small">
+          <button class="mi primary" data-act="resume"><i>▶</i><span>RESUME</span></button>
+          <button class="mi" data-act="restart"><i>↻</i><span>RESTART RUN</span></button>
+          <button class="mi" data-act="pause-settings"><i>⚙</i><span>SETTINGS</span></button>
+          <button class="mi" data-act="menu"><i>⌂</i><span>MAIN MENU</span></button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section id="screen-over" class="screen hidden center dim">
+      <div class="card over">
+        <div class="over-title" id="o-title">RUN OVER</div>
+        <div class="over-sub" id="o-sub"></div>
+        <div class="stats" id="o-stats"></div>
+        <div id="o-unlocks"></div>
+        <div class="row">
+          <button class="mi primary" data-act="restart"><i>R</i><span>RUN AGAIN</span></button>
+          <button class="mi" data-act="menu"><i>⌂</i><span>MAIN MENU</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- pointer-lock re-capture -->
+    <section id="screen-lock" class="screen hidden center"><div class="lockmsg">CLICK TO CAPTURE MOUSE &amp; RESUME</div></section>
+
+    <div id="loading"><div class="ld-logo">MOMENTUM</div><div class="ld-bar"><b></b></div></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
