@@ -997,7 +997,8 @@ export class Generator {
       this.wallPiece(c.x, side, w, y1, y2, zFrom, zTo);
       if (canyon) this.wallPiece(c.x, -side, w, y1, y2, zFrom, zTo);
     }
-    this.hint(c.x + side * (w / 2 - 0.55), y1, lipZ + 0.4, 'wallrun', { side, until: zP2 });
+    // in tunnels the lane is wider than the chunk, so measure from the real platform edge
+    this.hint(c.x + side * ((th.enclosed ? TUN_W : w) / 2 - 0.55), y1, lipZ + 0.4, 'wallrun', { side, until: zP2 });
     this.hint(c.x, y2, zP2 - 10, 'run');
   }
 

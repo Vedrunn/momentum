@@ -159,6 +159,8 @@ export class PlayerModel {
   private runW = 0;
   private squash = 0;
   private yawOff = 0;
+  /** sideways shift (away from the wall) so the blocky body never pokes into it while wall-running */
+  private wallOff = 0;
   private facing = 0;
   private time = 0;
   private kick = 0;
@@ -321,7 +323,7 @@ export class PlayerModel {
 
   /** Reset animation state (new run / menu). */
   reset() {
-    this.squash = 0; this.deadT = 0; this.kick = 0; this.runW = 0; this.yawOff = 0;
+    this.squash = 0; this.deadT = 0; this.kick = 0; this.runW = 0; this.yawOff = 0; this.wallOff = 0;
   }
 
   onEvent(e: PlayerEvent) {
@@ -391,11 +393,13 @@ export class PlayerModel {
       runWeightTarget = 1;
       amp = 0.85;
       T.hipY = 0.9;
-      T.bodyZ = -0.62 * side;
+      // Lean the head AWAY from the wall: rolling around the hips swings the feet in so they brush the wall.
+      T.bodyZ = 0.3 * side;
       T.bodyX = -0.2;
-      T.torsoY = 0.25 * side;
+      T.torsoY = 0;
       T.thLx = 0.15; T.thRx = 0.15;
-      if (side > 0) { T.shRz = 1.45; T.shRx = 0.5; T.thRz = 0.55; T.shLz = -0.5; } else { T.shLz = -1.45; T.shLx = 0.5; T.thLz = -0.55; T.shRz = 0.5; }
+      // wall-side arm stays tucked in (it would otherwise go through the wall), the far arm spreads for balance
+      if (side > 0) { T.shRz = 0.15; T.shRx = 0.35; T.shLz = -1.15; T.shLx = 0.2; } else { T.shLz = -0.15; T.shLx = 0.35; T.shRz = 1.15; T.shRx = 0.2; }
       T.elL = 0.6; T.elR = 0.6;
     } else if (p.sliding) {
       T.hipY = 0.3;
@@ -487,6 +491,7 @@ export class PlayerModel {
     this.torso.rotation.x = c.torsoX;
     this.torso.rotation.y = c.torsoY + sn * 0.16 * w * sprint;
     this.head.rotation.x = c.headX - c.bodyX * 0.35 - c.torsoX * 0.5;
+    this.head.rotation.z = -c.bodyZ * 0.7; // keep the head fairly level while the body rolls
     this.hipL.rotation.x = c.thLx + thL; this.hipL.rotation.z = c.thLz;
     this.hipR.rotation.x = c.thRx + thR; this.hipR.rotation.z = c.thRz;
     this.knL.rotation.x = c.knL + knLc; this.knR.rotation.x = c.knR + knRc;
@@ -498,7 +503,10 @@ export class PlayerModel {
     const wv = clamp(s / 12, 0, 1);
     for (let i = 0; i < this.scarfSegs.length; i++) this.scarfSegs[i].rotation.x = -0.05 + Math.sin(t * 11 - i * 0.9) * 0.16 * wv;
 
+    const wOffT = p.state === 'wallrun' ? 0.15 : 0;
+    this.wallOff = damp(this.wallOff, wOffT, 14, dt);
     this.root.position.set(p.x, p.y, p.z);
+    if (this.wallOff > 0.001) this.root.position.set(p.x + p.wall.nx * this.wallOff, p.y, p.z + p.wall.nz * this.wallOff);
     this.root.rotation.y = this.facing + this.yawOff;
   }
 }

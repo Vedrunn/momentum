@@ -810,10 +810,10 @@ export class Player {
   }
 
   // -------------------------------------------------------------- wall run
-  private probeWalls(runOnly: boolean): WallHit[] {
+  private probeWalls(runOnly: boolean, reachOverride?: number): WallHit[] {
     const out = this.wallHits;
     out.length = 0;
-    const r = C.R, reach = C.WALL_REACH;
+    const r = C.R, reach = reachOverride ?? C.WALL_REACH;
     for (let d = 0; d < 4; d++) {
       const dx = d === 0 ? 1 : d === 1 ? -1 : 0;
       const dz = d === 2 ? 1 : d === 3 ? -1 : 0;
@@ -853,7 +853,7 @@ export class Player {
     if (this.wallCool > 0 || this.input.moveZ < 0.1 && !this.hasInput) return;
     const s = hyp(this.vx, this.vz);
     if (s < C.WALL_MIN || this.vy > 9) return;
-    const hits = this.probeWalls(true);
+    const hits = this.probeWalls(true, C.WALL_ASSIST);
     let best: WallHit | null = null;
     let bestAlign = 0.72;
     let btx = 0, btz = 0;
@@ -862,7 +862,8 @@ export class Player {
       let tx = -h.nz, tz = h.nx;
       if (tx * this.vx + tz * this.vz < 0) { tx = -tx; tz = -tz; }
       const align = (tx * this.vx + tz * this.vz) / s;
-      if (align < bestAlign) continue;
+      // a wall that is not right next to us has to be run almost parallel to it
+      if (align < bestAlign || (h.gap > C.WALL_REACH && align < 0.85)) continue;
       // moving away from the wall quickly: skip
       if ((this.vx * h.nx + this.vz * h.nz) > 3.5) continue;
       bestAlign = align; best = h; btx = tx; btz = tz;
@@ -894,7 +895,7 @@ export class Player {
     w.t += dt;
     let s = hyp(this.vx, this.vz);
 
-    const hits = this.probeWalls(true);
+    const hits = this.probeWalls(true, C.WALL_ASSIST);
     let cur: WallHit | null = null;
     for (const h of hits) if (h.c === w.c) cur = h;
     if (cur) { w.lost = 0; w.nx = cur.nx; w.nz = cur.nz; } else w.lost += dt;
@@ -911,7 +912,7 @@ export class Player {
 
     // stick to the wall
     if (cur && cur.gap > 0.02) {
-      const pull = Math.min(cur.gap, 5 * dt);
+      const pull = Math.min(cur.gap, clamp(cur.gap * 9, 5, 12) * dt);
       this.x -= w.nx * pull; this.z -= w.nz * pull;
     }
 

@@ -11,8 +11,9 @@ attribute vec4 aColor;
 varying vec4 vColor;
 uniform float uScale;
 void main() {
-  vColor = aColor;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  // fade particles out as they get close to the camera instead of turning into huge blobs
+  vColor = vec4(aColor.rgb, aColor.a * smoothstep(0.7, 3.2, -mv.z));
   gl_PointSize = aSize * uScale / max(0.1, -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -375,11 +376,11 @@ export class GameFx {
       }
     }
     if (p.state === 'wallrun') {
-      this.wallAcc += dt * 55;
+      this.wallAcc += dt * 38;
       while (this.wallAcc > 1) {
         this.wallAcc -= 1;
         const wx = p.x - p.wall.nx * 0.35, wz = p.z - p.wall.nz * 0.35;
-        this.soft.emit(wx, p.y + 0.4 + Math.random() * 0.5, wz, p.wall.nx * 1.5 - p.vx * 0.1, Math.random() * 1.2, p.wall.nz * 1.5 - p.vz * 0.1, 0.5, 0.5, 0xc9b6ff, 0.55, -0.3, 1.5);
+        if (Math.random() < 0.5) this.soft.emit(wx, p.y + 0.1 + Math.random() * 0.5, wz, p.wall.nx * 1.2 - p.vx * 0.05, Math.random() * 1.0, p.wall.nz * 1.2 - p.vz * 0.05, 0.4, 0.3, 0xc9b6ff, 0.3, -0.3, 1.5);
         if (Math.random() < 0.4) this.add.emit(wx, p.y + 0.3 + Math.random() * 0.4, wz, p.wall.nx * 2 - p.vx * 0.1, 1 + Math.random() * 2, p.wall.nz * 2 - p.vz * 0.1, 0.3, 0.12, 0xd45cff, 1, 10, 1);
       }
     }

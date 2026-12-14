@@ -47,7 +47,8 @@ Speed is a physical quantity, not an animation state.
   is *above* the cap, so momentum from slides, hops, rails and pads persists.
 * **Slide**: keeps speed, boosts on a slide-landing, gains speed downhill (slope gravity), slips under gates (1.02 m
   clearance, 0.82 m body). Holding slide + forward crawls through low tunnels from any speed.
-* **Wall-run**: airborne + holding forward + beside a lit wall + >= 6 m/s. Lasts up to 2.6 s, then drops.
+* **Wall-run**: airborne + holding forward + beside a lit wall + >= 6 m/s. A wall within ~1.8 m that you are moving
+  roughly parallel to grabs you (magnet), so you do not have to hug the edge when you jump. Lasts up to 2.6 s, then drops.
   **Wall-jump** off any wall, up to 6 in a row per airtime.
 * **Vault / mantle**: low obstacles (0.2-1.45 m) are cleared automatically, preserving most speed; in the air it
   becomes a slower mantle. Chains across stairs.

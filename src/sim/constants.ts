@@ -44,6 +44,8 @@ export const C = {
   WALL_KEEP: 4.2,
   WALL_MAX_T: 2.6,
   WALL_REACH: 0.62,
+  /** wall-run magnet: a wall this close (and roughly parallel to the movement) grabs the runner out of the air */
+  WALL_ASSIST: 1.8,
   WJ_PUSH: 7.0,
   WJ_UP: 10.6,
   WJ_MAX: 6,
